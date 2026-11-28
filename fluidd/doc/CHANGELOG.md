@@ -6,10 +6,12 @@
   fan or temperature, firmware updates from the web page, steadier reconnection to the printer, and
   a Klipper restart that works when Klipper is not ready. Every Bespok3d change is on top of it as
   before.
-- A power device switched from the Power menu or the top bar's power button shows a turning icon
-  until the printer confirms the switch, and takes no clicks meanwhile. A switch the device has to
-  confirm, such as a Panda PWR's USB port, takes a second or two, and the button used to look as if
-  the click had been ignored. If no answer comes, the button is usable again after 30 seconds.
+- A power device switched from the Power menu shows a turning ring in place of its power icon, and
+  the top bar's power button shows its loading state, until the printer confirms the switch. A
+  switch the device has to confirm, such as a Panda PWR's USB port, takes a second or two, and the
+  button used to look as if the click had been ignored. It looks and behaves as upstream Fluidd's
+  own fix for this (fluidd-core/fluidd#2048), which takes over once this plugin carries a Fluidd
+  that has it.
 
 ## 0.1.9
 

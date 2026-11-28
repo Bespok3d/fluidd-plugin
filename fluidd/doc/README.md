@@ -16,8 +16,10 @@ Swaps the Snapmaker-shipped Fluidd web UI for the current upstream release.
 
 Switching a power device from the Power menu or the top bar's power button waits for the printer to
 confirm it, which for a device that answers over the network, such as a Panda PWR's USB port, takes
-a second or two. Meanwhile the power icon turns and the control takes no clicks. If no answer comes,
-the control is usable again after 30 seconds.
+a second or two. Meanwhile the Power menu shows a turning ring in place of the device's power icon,
+and the top bar's power button shows its loading state, until the printer answers. This is how
+upstream Fluidd draws it from its next release on (fluidd-core/fluidd#2048); once the Fluidd in
+this plugin is that release or later, upstream's own code does it and this change steps aside.
 
 ## Mapping lanes for a print sent from the slicer
 

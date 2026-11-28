@@ -59,9 +59,12 @@ run_check "multi colour spools" \
 run_check "tool count waits for the file" \
     node "$REPO_ROOT/scripts/test-tools-in-play.mjs" "$REPO_ROOT/fluidd"
 
-# A power device whose switch is on its way turns its icon and takes no clicks, in the Power menu and
-# on the top bar's power button, and never stays locked past the limit.
+# A power device whose switch is on its way shows upstream's turning ring in the Power menu and the
+# top bar's power button takes its loading state, as upstream Fluidd draws them since #2048.
 run_check "power switch while waiting" \
     node "$REPO_ROOT/scripts/test-power-toggle.mjs" "$REPO_ROOT/fluidd"
+# Once the vendored Fluidd carries that fix itself, the patch steps aside and says so.
+run_check "power patch yields to upstream" \
+    bash "$REPO_ROOT/scripts/test-power-loading-upstream.sh" "$REPO_ROOT/fluidd"
 
 gate_summary || exit 1

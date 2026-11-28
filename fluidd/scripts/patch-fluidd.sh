@@ -7,6 +7,9 @@
 # its upstream text is gone: a minified chunk that changed shape must be
 # re-derived by hand, never skipped silently.
 #
+# The one exception is a patch upstream has since taken: it is recognised by what
+# upstream's fix leaves in the bundle, skipped, and the skip is printed (9j).
+#
 # fetch-fluidd.sh runs this automatically after extracting a new release, so a
 # re-vendor never loses a patch. Run it directly to re-check an existing tree.
 #
@@ -119,6 +122,8 @@ apply_patch() {
 
 DASHBOARD_CHUNK="$(resolve_chunk Dashboard)"
 INDEX_CHUNK="$(resolve_chunk index)"
+# shellcheck source=/dev/null # the helper is read from the plugin dir at run time, as check.sh reads gate-lib.sh
+. "$PLUGIN_DIR/scripts/power-loading-upstream.sh"
 AFC_DIALOG_CHUNK="$(resolve_chunk AfcPrintStartDialogTool)"
 
 echo "Checking Bespok3d patches in $ASSETS_DIR..."
@@ -436,28 +441,49 @@ apply_patch "AFC lane reel colours" "$DASHBOARD_CHUNK" \
   't(`afc-filament-reel`,{staticClass:`filamentSpool`,attrs:{percent:e.spoolPercent,color:window.b3dSpoolColours?window.b3dSpoolColours.laneReelFill(e.spoolColor,e.spool,e.lane):e.spoolColor},'
 
 # 9j. A power device while its switch is on its way. Fluidd keeps a wait named after the device
-#     until Moonraker answers, and a switch the device has to confirm takes a second or two. Upstream
-#     marks the Power menu's row as loading, which a list row does not draw, and the top bar's power
-#     button shows nothing at all, so a click looked ignored and invited another. The rule file below
-#     turns the power icon into a turning one and takes no clicks until the answer comes, or for 30
-#     seconds at most. On a bundle where the rule file never loaded, both are upstream's own.
-install_file "Power switch rule" \
-  "$PLUGIN_DIR/patches/power-toggle.js" \
-  "$PLUGIN_DIR/files/fluidd/b3d-power-toggle.js"
+#     until Moonraker answers, and a switch the device has to confirm takes a second or two. This
+#     Fluidd marks the Power menu's row as loading, which a list row does not draw, and the top bar's
+#     power button shows nothing at all, so a click looked ignored and invited another. Upstream
+#     fixed both in fluidd-core/fluidd#2048: the row's icon becomes a turning ring and the top bar's
+#     button takes its loading state. The rule file below draws exactly that here. On a bundle where
+#     the rule file never loaded, both are upstream's own.
+#
+#     A vendored Fluidd that already carries the fix is recognised and left alone, and the script
+#     says so. One that carries only half of it stops the script: that is a shape nobody has looked
+#     at, and it is re-derived by hand.
+apply_power_switch_spinner() {
+  install_file "Power switch rule" \
+    "$PLUGIN_DIR/patches/power-toggle.js" \
+    "$PLUGIN_DIR/files/fluidd/b3d-power-toggle.js"
 
-apply_patch "Power switch rule loaded" "$PLUGIN_DIR/files/fluidd/index.html" \
-  '<script src="./b3d-spool-colours.js"></script>' \
-  '<script src="./b3d-spool-colours.js"></script><script src="./b3d-power-toggle.js"></script>'
+  apply_patch "Power switch rule loaded" "$PLUGIN_DIR/files/fluidd/index.html" \
+    '<script src="./b3d-spool-colours.js"></script>' \
+    '<script src="./b3d-spool-colours.js"></script><script src="./b3d-power-toggle.js"></script>'
 
-# shellcheck disable=SC2016 # $waits is a Vue property name and the backticks are JavaScript
-apply_patch "Power menu row while switching" "$INDEX_CHUNK" \
-  'attrs:{disabled:n.status===`error`||n.status===`init`||e.printerPrinting&&n.locked_while_printing,loading:e.hasWait(`${e.$waits.onDevicePowerToggle}/${n.device}`)},on:{click:function(t){return e.togglePowerDevice(n)}}},[t(A,[t(N,[e._v(e._s(e.getPowerButtonText(n)))])],1),t(ct,[t(k,[e._v(e._s(e.getPowerIcon(n)))])],1)],1)' \
-  'attrs:{disabled:n.status===`error`||n.status===`init`||e.printerPrinting&&n.locked_while_printing||!!window.b3dPowerToggle?.isSwitching(e,n.device),loading:e.hasWait(`${e.$waits.onDevicePowerToggle}/${n.device}`)},on:{click:function(t){return e.togglePowerDevice(n)}}},[t(A,[t(N,[e._v(e._s(e.getPowerButtonText(n)))])],1),t(ct,[t(k,{class:window.b3dPowerToggle?.iconClass(e,n.device)},[e._v(e._s(window.b3dPowerToggle?window.b3dPowerToggle.icon(e,n.device,e.getPowerIcon(n)):e.getPowerIcon(n)))])],1)],1)'
+  # shellcheck disable=SC2016 # $waits is a Vue property name and the backticks are JavaScript
+  apply_patch "Power menu row while switching" "$INDEX_CHUNK" \
+    'attrs:{disabled:n.status===`error`||n.status===`init`||e.printerPrinting&&n.locked_while_printing,loading:e.hasWait(`${e.$waits.onDevicePowerToggle}/${n.device}`)},on:{click:function(t){return e.togglePowerDevice(n)}}},[t(A,[t(N,[e._v(e._s(e.getPowerButtonText(n)))])],1),t(ct,[t(k,[e._v(e._s(e.getPowerIcon(n)))])],1)],1)' \
+    'attrs:{disabled:n.status===`error`||n.status===`init`||e.printerPrinting&&n.locked_while_printing,loading:e.hasWait(`${e.$waits.onDevicePowerToggle}/${n.device}`)},on:{click:function(t){return e.togglePowerDevice(n)}}},[t(A,[t(N,[e._v(e._s(e.getPowerButtonText(n)))])],1),t(ct,[window.b3dPowerToggle?.isSwitching(e,n.device)?window.b3dPowerToggle.spinnerIcon(t,e):t(k,[e._v(e._s(e.getPowerIcon(n)))])],1)],1)'
 
-# shellcheck disable=SC2016 # $powerOn and $powerOff are icon names and the backticks are JavaScript
-apply_patch "Top bar power button while switching" "$INDEX_CHUNK" \
-  'attrs:{icon:``,text:``,disabled:e.topNavPowerDeviceDisabled},on:{click:function(t){return e.handlePowerToggle()}}},`app-btn`,r,!1),n),[t(k,[e._v(` `+e._s(e.topNavPowerDeviceOn?`$powerOn`:`$powerOff`)+` `)])],1)' \
-  'attrs:{icon:``,text:``,disabled:e.topNavPowerDeviceDisabled||!!window.b3dPowerToggle?.isSwitching(e,window.b3dPowerToggle.topBarDeviceName(e))},on:{click:function(t){return e.handlePowerToggle()}}},`app-btn`,r,!1),n),[t(k,{class:window.b3dPowerToggle?.iconClass(e,window.b3dPowerToggle.topBarDeviceName(e))},[e._v(` `+e._s(window.b3dPowerToggle?window.b3dPowerToggle.icon(e,window.b3dPowerToggle.topBarDeviceName(e),e.topNavPowerDeviceOn?`$powerOn`:`$powerOff`):e.topNavPowerDeviceOn?`$powerOn`:`$powerOff`)+` `)])],1)'
+  # shellcheck disable=SC2016 # $powerOn and $powerOff are icon names and the backticks are JavaScript
+  apply_patch "Top bar power button while switching" "$INDEX_CHUNK" \
+    'attrs:{icon:``,text:``,disabled:e.topNavPowerDeviceDisabled},on:{click:function(t){return e.handlePowerToggle()}}},`app-btn`,r,!1),n),[t(k,[e._v(` `+e._s(e.topNavPowerDeviceOn?`$powerOn`:`$powerOff`)+` `)])],1)' \
+    'attrs:{icon:``,text:``,disabled:e.topNavPowerDeviceDisabled,loading:!!window.b3dPowerToggle?.topBarIsSwitching(e)},on:{click:function(t){return e.handlePowerToggle()}}},`app-btn`,r,!1),n),[t(k,[e._v(` `+e._s(e.topNavPowerDeviceOn?`$powerOn`:`$powerOff`)+` `)])],1)'
+}
+
+case "$(power_loading_upstream_state "$INDEX_CHUNK")" in
+  fixed)
+    echo "  Power switch spinner: upstream Fluidd has it (fluidd-core/fluidd#2048), not patched"
+    ;;
+  absent)
+    apply_power_switch_spinner
+    ;;
+  *)
+    echo "ERROR: Power switch spinner: $(basename "$INDEX_CHUNK") carries only part of upstream's fix" >&2
+    echo "  Upstream changed this code. Re-derive patch 9j by hand, then update this script." >&2
+    exit 1
+    ;;
+esac
 
 # 10. Fluidd's service worker serves index.html and the Dashboard chunk from its own cache, and only
 #     refetches a file when the revision string next to it changes. The chunk is listed with a null
@@ -477,6 +503,6 @@ apply_patch "Patched tool row served fresh" "$PLUGIN_DIR/files/fluidd/sw.js" \
 # unpatched one.
 apply_patch "Patched app chunk served fresh" "$PLUGIN_DIR/files/fluidd/sw.js" \
   "{\"revision\":null,\"url\":\"assets/$(basename "$INDEX_CHUNK")\"}" \
-  "{\"revision\":\"b3d-index-chunk-6\",\"url\":\"assets/$(basename "$INDEX_CHUNK")\"}"
+  "{\"revision\":\"b3d-index-chunk-7\",\"url\":\"assets/$(basename "$INDEX_CHUNK")\"}"
 
 echo "Done. All Bespok3d patches are present."
