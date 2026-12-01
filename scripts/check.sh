@@ -39,5 +39,6 @@ run_check "Fluidd matches its build stamp" \
     bash "$REPO_ROOT/scripts/check-build-stamp.sh"
 
 run_check "Bespok3d snap-in" node --test "$REPO_ROOT/fluidd/tests/ui-module.test.mjs"
+run_check "FilaMan snap-in" node --test "$REPO_ROOT/filaman-ui/tests/ui-module.test.mjs"
 
 gate_summary || exit 1

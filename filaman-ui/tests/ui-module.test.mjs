@@ -1,0 +1,248 @@
+// SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// The FilaMan snap-in against a stand-in printer. Vue cannot mount in node, so the card is run the
+// way Vue runs it: its data on a plain object, its hooks called on it, and its render handed an
+// element maker that keeps what it was asked to draw.
+
+import { test, mock } from 'node:test'
+import assert from 'node:assert/strict'
+
+const SNAP_IN_URL = new URL('../files/ui-modules/filaman-ui.mjs', import.meta.url)
+const { default: snapIn } = await import(SNAP_IN_URL)
+
+const MOONRAKER_ROOT = new URL('../files/', import.meta.url).href
+const POLL_INTERVAL_MS = 5000
+
+const PLA_SPOOL = {
+  remaining_weight_g: 750.4,
+  empty_spool_weight_g: 250,
+  filament: { designation: 'PLA Basic Red', initial_total_weight_g: 1250, colors: [{ color: { hex_code: 'ff0000' } }] }
+}
+
+function moonrakerReply (result, status = 200) {
+  return { ok: status < 400, status, json: async () => ({ result }) }
+}
+
+function proxyReply (spool) {
+  return moonrakerReply({ response: spool, response_headers: {}, error: null })
+}
+
+// Each route answers a Moonraker path; every request is kept so a test can see what was asked.
+function fakePrinter (routes) {
+  const requests = []
+  mock.method(globalThis, 'fetch', async (url, request = {}) => {
+    const path = url.href.slice(MOONRAKER_ROOT.length)
+    requests.push({ path, request })
+    const route = routes[path.split('?')[0]]
+    if (!route) return moonrakerReply(null, 404)
+    return route(request)
+  })
+  return requests
+}
+
+function fakeApi () {
+  const tiles = []
+  const notices = []
+  return { tiles, notices, addTile: tile => tiles.push(tile), notify: message => notices.push(message) }
+}
+
+function element (tag, data, children) {
+  const childList = typeof data === 'string' || Array.isArray(data) ? data : children
+  return { tag, data: typeof data === 'object' && !Array.isArray(data) ? data : {}, children: childList ?? [] }
+}
+
+function textOf (node) {
+  if (typeof node === 'string') return node
+  return [node.children].flat().map(textOf).filter(Boolean).join(' ')
+}
+
+function findButton (node, label) {
+  if (typeof node === 'string') return undefined
+  if (node.tag === 'button' && textOf(node).includes(label)) return node
+  return [node.children].flat().map(child => findButton(child, label)).find(Boolean)
+}
+
+async function settle () {
+  await new Promise(resolve => setImmediate(resolve))
+  await new Promise(resolve => setImmediate(resolve))
+}
+
+async function cardOnPrinter (routes) {
+  const requests = fakePrinter({ 'server/info': () => moonrakerReply({ components: ['filaman'] }), ...routes })
+  const api = fakeApi()
+  await snapIn.setup(api)
+  const component = api.tiles[0].component
+  const card = { ...component.data(), $options: component, $vuetify: { theme: { dark: true } } }
+  component.created.call(card)
+  await settle()
+  return { api, card, requests, drawn: () => component.render.call(card, element) }
+}
+
+function statusWith (extruderSpools) {
+  return () => moonrakerReply({ extruder_spools: extruderSpools })
+}
+
+test.beforeEach(() => mock.timers.enable({ apis: ['setInterval'] }))
+test.afterEach(() => mock.reset())
+
+test('a printer without FilaMan gets no card and is asked nothing more', async () => {
+  const requests = fakePrinter({ 'server/info': () => moonrakerReply({ components: ['spoolman', 'machine'] }) })
+  const api = fakeApi()
+  await snapIn.setup(api)
+  assert.deepEqual(api.tiles, [])
+  assert.deepEqual(requests.map(request => request.path), ['server/info'])
+})
+
+test('a printer with FilaMan gets the FilaMan card', async () => {
+  fakePrinter({ 'server/info': () => moonrakerReply({ components: ['filaman'] }) })
+  const api = fakeApi()
+  await snapIn.setup(api)
+  assert.deepEqual(api.tiles.map(tile => [tile.name, tile.title]), [['filaman', 'FilaMan']])
+})
+
+test('Moonraker is asked one folder up from the snap-in, on the printer the file came from', async () => {
+  const requests = fakePrinter({ 'server/info': () => moonrakerReply({ components: [] }) })
+  await snapIn.setup(fakeApi())
+  assert.equal(new URL(requests[0].path, MOONRAKER_ROOT).href, new URL('../server/info', SNAP_IN_URL).href)
+})
+
+test('a printer that refuses to tell its components fails the snap-in with the answer it gave', async () => {
+  fakePrinter({ 'server/info': () => moonrakerReply(null, 401) })
+  await assert.rejects(snapIn.setup(fakeApi()), /answered 401 to server\/info/)
+})
+
+test('each extruder shows its spool name, colour and filament left', async () => {
+  const { card, drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 7, extruder1: null }),
+    'server/filaman/proxy': () => proxyReply(PLA_SPOOL)
+  })
+  await settle()
+  const text = textOf(drawn())
+  assert.match(text, /extruder PLA Basic Red/)
+  assert.match(text, /750 g \/ 1000 g/)
+  assert.match(text, /extruder1 No spool/)
+  assert.equal(card.spoolDetails[7].colorHex, '#ff0000')
+})
+
+test('the spool is looked up through FilaMan\'s proxy', async () => {
+  const { requests } = await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 7 }),
+    'server/filaman/proxy': () => proxyReply(PLA_SPOOL)
+  })
+  const lookup = requests.find(request => request.path === 'server/filaman/proxy')
+  assert.deepEqual(JSON.parse(lookup.request.body), { request_method: 'GET', path: '/api/v1/spools/7', use_v2_response: true })
+})
+
+test('a spool with no total weight falls back to the filament weight FilaMan keeps', async () => {
+  const bareSpool = { remaining_weight_g: 100, filament: { raw_material_weight_g: 500 } }
+  const { drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 3 }),
+    'server/filaman/proxy': () => proxyReply(bareSpool)
+  })
+  await settle()
+  assert.match(textOf(drawn()), /100 g \/ 500 g/)
+})
+
+test('a spool FilaMan cannot look up shows its number, and the next poll asks again', async (context) => {
+  context.mock.method(console, 'warn', () => {})
+  const proxyAnswers = [moonrakerReply({ response: null, error: { status_code: 502, message: 'down' } }), proxyReply(PLA_SPOOL)]
+  const { drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 7 }),
+    'server/filaman/proxy': () => proxyAnswers.shift()
+  })
+  await settle()
+  assert.match(textOf(drawn()), /extruder #7/)
+  mock.timers.tick(POLL_INTERVAL_MS)
+  await settle()
+  await settle()
+  assert.match(textOf(drawn()), /extruder PLA Basic Red/)
+})
+
+test('a printer that reports no extruders says so', async () => {
+  const { drawn } = await cardOnPrinter({ 'server/filaman/status': statusWith({}) })
+  assert.match(textOf(drawn()), /The printer reports no extruders\./)
+})
+
+test('FilaMan not answering is said on the card', async (context) => {
+  context.mock.method(console, 'warn', () => {})
+  const { drawn } = await cardOnPrinter({ 'server/filaman/status': () => moonrakerReply(null, 500) })
+  assert.match(textOf(drawn()), /FilaMan is not answering\./)
+})
+
+test('Clear takes the spool off that extruder only and reads the status again', async () => {
+  const { drawn, requests } = await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder2: 7 }),
+    'server/filaman/proxy': () => proxyReply(PLA_SPOOL),
+    'server/filaman/spool_id': () => moonrakerReply({})
+  })
+  findButton(drawn(), 'Clear').data.on.click()
+  await settle()
+  const clear = requests.find(request => request.path.startsWith('server/filaman/spool_id'))
+  assert.equal(clear.path, 'server/filaman/spool_id?extruder=extruder2')
+  assert.equal(clear.request.method, 'POST')
+  assert.equal(requests.at(-1).path, 'server/filaman/status')
+})
+
+test('a Repush FilaMan refuses is told to the user', async () => {
+  const { api, drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({}),
+    'server/filaman/repush': () => moonrakerReply(null, 503)
+  })
+  findButton(drawn(), 'Repush').data.on.click()
+  await settle()
+  assert.deepEqual(api.notices, ['The printer answered 503 to server/filaman/repush.'])
+})
+
+test('a card taken off the page stops polling', async () => {
+  const { card, requests } = await cardOnPrinter({ 'server/filaman/status': statusWith({}) })
+  card.$options.beforeDestroy.call(card)
+  const asked = requests.length
+  mock.timers.tick(POLL_INTERVAL_MS * 3)
+  await settle()
+  assert.equal(requests.length, asked)
+  assert.equal(card.requests.signal.aborted, true)
+})
+
+test('a printer that cannot be reached is told to the user in plain words', async () => {
+  const { api, drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({}),
+    'server/filaman/repush': () => { throw new TypeError('Failed to fetch') }
+  })
+  findButton(drawn(), 'Repush').data.on.click()
+  await settle()
+  assert.deepEqual(api.notices, ['No answer from the printer.'])
+})
+
+test('an action cut short by leaving the page tells the user nothing', async () => {
+  const { api, card, drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({}),
+    'server/filaman/repush': () => Promise.reject(new DOMException('The request was cancelled.', 'AbortError'))
+  })
+  const repush = findButton(drawn(), 'Repush').data.on.click
+  card.$options.beforeDestroy.call(card)
+  repush()
+  await settle()
+  assert.deepEqual(api.notices, [])
+})
+
+test('a late answer to an older status request does not bring a cleared spool back', async () => {
+  const statusAnswers = []
+  const { drawn } = await cardOnPrinter({
+    'server/filaman/status': () => new Promise(resolve => statusAnswers.push(resolve)),
+    'server/filaman/proxy': () => proxyReply(PLA_SPOOL)
+  })
+  mock.timers.tick(POLL_INTERVAL_MS)
+  statusAnswers[1](moonrakerReply({ extruder_spools: { extruder: null } }))
+  await settle()
+  statusAnswers[0](moonrakerReply({ extruder_spools: { extruder: 7 } }))
+  await settle()
+  assert.match(textOf(drawn()), /extruder No spool/)
+})
+
+test('FilaMan not answering is logged once, not on every poll', async (context) => {
+  const warn = context.mock.method(console, 'warn', () => {})
+  await cardOnPrinter({ 'server/filaman/status': () => moonrakerReply(null, 500) })
+  mock.timers.tick(POLL_INTERVAL_MS * 2)
+  await settle()
+  assert.equal(warn.mock.callCount(), 1)
+})

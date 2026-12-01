@@ -9,7 +9,12 @@
 
 Modern Fluidd v1.38.1: replaces the stock SM build.
 
-A solo Bespok3d plugin repo: it ships one plugin (`fluidd`) and publishes a single index atom into `Bespok3d/main-index/atoms/`.
+A Bespok3d plugin repo: it ships two plugins and publishes an index atom for each into `Bespok3d/main-index/atoms/`.
+
+| Plugin | What it is |
+| --- | --- |
+| `fluidd` | Fluidd, built with switchboard so snap-ins can extend it |
+| `filaman-ui` | A FilaMan card for Fluidd and Mainsail, as a switchboard snap-in |
 
 ## Layout
 
@@ -20,6 +25,10 @@ fluidd-plugin/
     VERSION             # the Fluidd release and the switchboard release it is built with
     files/              # payload the daemon places on the printer (the built Fluidd, committed)
     doc/README.md       # rendered in-app; not deployed
+  filaman-ui/              # the FilaMan card snap-in
+    manifest.json
+    files/ui-modules/   # the snap-in the daemon places for switchboard to load
+    tests/
   scripts/build-ui.sh   # rebuilds files/fluidd from the pins in VERSION, with its build stamp
   .github/workflows/release.yml
   dist/                 # build output (gitignored)
@@ -43,6 +52,8 @@ Needs Node.js 20+. Builds run through the shared `Bespok3d/b3-builder` tool:
 npm install github:Bespok3d/b3-builder
 npx b3-builder build --source ./fluidd --atom-repo Bespok3d/fluidd-plugin
 # -> dist/fluidd-<ver>.b3 + dist/fluidd.atom.json
+npx b3-builder build --source ./filaman-ui --atom-repo Bespok3d/fluidd-plugin
+# -> dist/filaman-ui-<ver>.b3 + dist/filaman-ui.atom.json
 ```
 
 Writing a plugin of your own? Start at the plugin documentation:
@@ -50,7 +61,7 @@ Writing a plugin of your own? Start at the plugin documentation:
 
 ## Releasing
 
-Bump `fluidd/manifest.json` `version` and push the tag `plugin-<name>-v<version>` naming that plugin
+Bump the plugin's `manifest.json` `version` and push the tag `plugin-<name>-v<version>` naming that plugin
 and that exact number. A push to `main` publishes nothing, and the run is refused if the tag and the
 manifest disagree. CI runs the `Bespok3d/b3-builder` Action, which packs the `.b3` and cuts a
 release; the `register-atoms` action from `Bespok3d/main-index` then registers the atom. This repo

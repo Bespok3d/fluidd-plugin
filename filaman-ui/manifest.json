@@ -1,0 +1,46 @@
+{
+  "name": "filaman-ui",
+  "title": "FilaMan card",
+  "version": "0.1.0-pre",
+  "author": "ManuelW77",
+  "description": "A FilaMan card in Fluidd and Mainsail: the spool FilaMan has on each extruder, with its colour and the filament left, a button to clear a spool and one to send the spools again. It only shows on a printer where FilaMan runs.",
+  "tagline": "FilaMan's spools on the Fluidd and Mainsail dashboard.",
+  "category": "filament",
+  "channel": "stable",
+  "printer_specific": false,
+  "source": "https://github.com/Bespok3d/fluidd-plugin",
+  "homepage": "https://github.com/Bespok3d/fluidd-plugin",
+  "changelog": "doc/CHANGELOG.md",
+  "published_at": "2026-12-01",
+  "updated_at": "2026-12-01",
+  "publisher": "PLACEHOLDER",
+  "provides": [],
+  "require": [
+    {
+      "service": "switchboard",
+      "cardinality": "many"
+    }
+  ],
+  "conflicts": [],
+  "requires": {
+    "capabilities": [
+      "klipper-generic"
+    ]
+  },
+  "permissions": [
+    "ui-module"
+  ],
+  "install": {
+    "place": [
+      {
+        "class": "ui-module",
+        "src": "files/ui-modules/filaman-ui.mjs",
+        "name": "filaman-ui.mjs"
+      }
+    ]
+  },
+  "conflict_resolutions": [],
+  "files": [],
+  "license": "https://github.com/Bespok3d/fluidd-plugin/blob/dev/filaman-ui/doc/LICENSE",
+  "attributions": "# Attributions - filaman-ui\n\n**Plugin author:** ManuelW77 (the FilaMan card), packaged as a snap-in by Bespok3d\n\nShows FilaMan's spools in Fluidd and Mainsail.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| FilaMan card for Fluidd | ManuelW77 | GPL-3.0 | yes | yes |\n| FilaMan | ManuelW77 | see the filaman plugin | yes, for the card to show | no |\n| switchboard | unlucio and the Bespok3d contributors | GPL-3.0 | yes | no |\n\nThe card started as ManuelW77's floating FilaMan card for Fluidd. This package carries the same card as\na switchboard snap-in, so it shows in Fluidd and in Mainsail. FilaMan itself comes from the filaman\nplugin, and switchboard from the Fluidd or Mainsail plugin.\n"
+}

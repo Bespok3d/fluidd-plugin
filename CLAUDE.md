@@ -11,10 +11,12 @@ If you are a non-Claude tool, `AGENTS.md` points you here.
 
 ## What this repo ships
 
-This repo ships one plugin, `fluidd`: a modern Fluidd build (the pinned version is in `fluidd/VERSION`)
-that replaces the stock SM build.
-It is a solo Bespok3d plugin repo, publishing a single index atom into `Bespok3d/main-index/atoms/`.
-The plugin carries config, assets, and shell only, no Python.
+This repo ships two plugins, each publishing its own index atom into `Bespok3d/main-index/atoms/`:
+
+- `fluidd`: a modern Fluidd build (the pinned version is in `fluidd/VERSION`) that replaces the stock
+  SM build. It carries config, assets, and shell only, no Python.
+- `filaman-ui`: the FilaMan card, a switchboard snap-in (one `.mjs` file) that shows in Fluidd and
+  Mainsail when the `filaman` plugin is on the printer.
 
 Read `README.md` for the repo's layout, build, and release mechanics before you change anything.
 
@@ -64,13 +66,13 @@ templates and places the files, wires the symlinks, and restarts the named servi
    submodule; if you cloned without it, run
    `git submodule sync --recursive && git submodule update --init --recursive` first
    (CONTRIBUTING.md has the whole setup).
-   This repo ships config, patches, assets, and shell, so the gate runs the shared workspace detectors:
-   workflow-pinning, the em-dash guard, and shellcheck.
+   The gate runs everything in `scripts/check.sh`: the shared workspace detectors, the release and
+   manifest checks, the Fluidd build stamp, and each snap-in's node tests.
 5. **On a gate failure, fix the cause.** Never hand-wave a real smell away. If a detector is genuinely
    wrong about a line, the fix is a per-instance justified allow at the smell
    (`# gate-allow <metric>: <reason>`, with a reason that survives "why is THIS one ok?"), never a
    blanket mute to make a number go down.
-6. **Add a regression test** where the repo has a Python test layer for the behavior, in the same change:
+6. **Add a regression test** in the plugin's `tests/*.test.mjs` (run by the gate), in the same change:
    it fails on the old behavior and passes on the fix.
 7. **Keep the docs current.** If the change alters what a plugin does or how it is configured, update
    that plugin's `doc/README.md` and its `doc/CHANGELOG.md`.
