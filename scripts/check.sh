@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: GPL-3.0-only
 # This plugin's own gate: it must pass from this repo's root, with no sibling repo cloned except
-# lib_bespok3d. This repo ships config, assets and shell only, so its gate is the shared detectors.
+# lib_bespok3d. This repo ships config, assets, shell and its own snap-in, so its gate is the
+# shared detectors plus the snap-in's node tests.
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,9 +34,10 @@ manifest_origin_check "$REPO_ROOT"
 workflow_pinning_check "$REPO_ROOT"
 em_dash_check "$REPO_ROOT"
 shellcheck_repo "$REPO_ROOT"
-# The vendored bundle is upstream's build plus this plugin's own patches. Re-vendoring wipes the
-# tree, so the gate proves every patch is still in it.
-run_check "Bespok3d patches in the Fluidd bundle" \
-    "$REPO_ROOT/fluidd/scripts/patch-fluidd.sh" --verify
+# The committed Fluidd is switchboard's build of the pins in fluidd/VERSION, untouched since.
+run_check "Fluidd matches its build stamp" \
+    bash "$REPO_ROOT/scripts/check-build-stamp.sh"
+
+run_check "Bespok3d snap-in" node --test "$REPO_ROOT/fluidd/tests/ui-module.test.mjs"
 
 gate_summary || exit 1

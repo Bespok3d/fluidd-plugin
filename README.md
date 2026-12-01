@@ -5,7 +5,9 @@
 ![printer](https://img.shields.io/badge/printer-Snapmaker%20U1-informational)
 ![stock firmware](https://img.shields.io/badge/stock%20firmware-no%20flashing-brightgreen)
 
-Modern Fluidd v1.37.3: replaces the stock SM build.
+[Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releases/)
+
+Modern Fluidd v1.38.1: replaces the stock SM build.
 
 A solo Bespok3d plugin repo: it ships one plugin (`fluidd`) and publishes a single index atom into `Bespok3d/main-index/atoms/`.
 
@@ -15,16 +17,23 @@ A solo Bespok3d plugin repo: it ships one plugin (`fluidd`) and publishes a sing
 fluidd-plugin/
   fluidd/                  # the plugin; its dir name is the manifest .name
     manifest.json
-    files/              # payload the daemon places on the printer (vendored upstream build)
-    patches/            # this plugin's own additions to that build, applied by scripts/
-    scripts/            # fetch-fluidd.sh (re-vendor) + patch-fluidd.sh (re-apply, --verify)
+    VERSION             # the Fluidd release and the switchboard release it is built with
+    files/              # payload the daemon places on the printer (the built Fluidd, committed)
     doc/README.md       # rendered in-app; not deployed
+  scripts/build-ui.sh   # rebuilds files/fluidd from the pins in VERSION, with its build stamp
   .github/workflows/release.yml
   dist/                 # build output (gitignored)
 ```
 
 The plugin declares WHAT (destination classes + restart hooks), never paths or raw commands; the
 printer-side adapter realizes it.
+
+## Rebuilding Fluidd
+
+`fluidd/files/fluidd` is switchboard's build of the Fluidd release pinned in `fluidd/VERSION`. To move a
+pin, change `VERSION`, run `scripts/build-ui.sh` and commit the result. The build needs git, Node.js
+and corepack. The gate checks `files/fluidd/.switchboard-build` against `VERSION` and the built files,
+so a pin moved without a rebuild, or a built file edited by hand, fails it.
 
 ## Build locally
 

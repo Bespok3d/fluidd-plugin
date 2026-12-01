@@ -1,18 +1,68 @@
 # Changelog
 
+## 0.3.0-pre
+
+- Fluidd is now built from its source with switchboard in it, so other Bespok3d plugins can add
+  snap-ins to it. They are listed under Settings > Snap-ins, where each one can be turned off.
+- Fluidd asks the printer for its real settings every time. Before, a second browser opening Fluidd
+  could get an empty Tune page.
+- Hiding unused tool buttons is back, as this plugin's own snap-in. With the setting on, the
+  tool row shows one button per lane the printer actually has.
+- The Spoolman buttons in the AFC unit header, the lane weight box rule and the fresh spool list in
+  the spool picker now come from the Spoolman helper plugin.
+- The other Bespok3d changes the earlier versions carried (the lane bar, the spool bars, multi
+  colour spools) are not in this version. They come back as snap-ins in coming versions.
+
+## 0.2.0
+
+- Fluidd itself is now 1.38.1, up from 1.37.7. It brings a G-code preview coloured by feature, speed,
+  fan or temperature, firmware updates from the web page, steadier reconnection to the printer, and
+  a Klipper restart that works when Klipper is not ready. Every Bespok3d change is on top of it as
+  before.
+
+## 0.1.9
+
+- Fluidd itself is now 1.37.7, up from 1.37.4. It brings a CSV export of the print history, grouped
+  buttons in console prompts, the MCU build configuration on the System page, and file browser
+  thumbnails that load as you scroll. Every Bespok3d change is on top of it as before.
+- The Set button in a lane's filament dialog works the way it did before. The new Fluidd greys Set out
+  until a weight is typed, but the printer reports no weight for a lane and refuses one typed in, so
+  Set no longer waits for a weight. You set the colour and the material, and press Set.
+- A multi colour spool (dual colour, tri colour, gradient silk) shows all its colours, in stripes,
+  one per colour: the spool icons on the tool buttons, in the tool menu, on the Spoolman card and in
+  the spool picker, the remaining weight bar on the Spoolman card, and the reel on an AFC lane. They
+  used to be drawn white, because Fluidd only read a spool's single colour and Spoolman keeps the
+  colours of such a spool in a list.
+- When Spoolman and the spool's tag disagree on how many colours it has, the one naming more colours
+  is shown, so a multi colour spool is never shown as a single colour.
+
 ## 0.1.6
 
-- New FilaMan spool card, bottom right corner, showing the filament name and colour assigned to
-  each extruder (falling back to the bare spool id if the filament lookup fails), a button to
-  clear that assignment, and a button to manually repeat the startup repush instead of restarting
-  Moonraker. No spool picker: assigning a spool to an extruder stays FilaMan's own job. FilaMan is
-  an NFC/RFID filament tracking system with its own Moonraker component (the separate filaman
-  Bespok3d plugin), independent of Spoolman, so the card polls that component's own endpoints
-  directly rather than reading Fluidd's Spoolman panel or its Vuex store. Adds one script tag and
-  one new file to the vendored bundle; no Vuex or dialog patch, and no manifest or config change.
-  Inert on a printer without the filaman plugin installed: the card's first request fails and it
-  never appears. The repush button needs filaman 0.2.0 or newer (its `/repush` endpoint); on an
-  older filaman it silently does nothing. Fluidd stays v1.37.3.
+- Fluidd itself is now 1.37.4, up from 1.37.3. It brings a Snapmaker theme you can pick under
+  Settings, typing an AFC lane's filament details by hand, and toolchanger support in the AFC panel.
+  Every Bespok3d change is on top of it as before.
+- The AFC lane card shows the filament name the printer put in the lane. With the Bespok3d Spoolman
+  plugin that is the brand, the material and the sub-type, "SUNLU PETG Basic", the same name you read
+  on the slot in the slicer. The card used to repeat the Spoolman filament name on its own, and its
+  tooltip said the brand twice.
+- The lane's spool picker lists what Spoolman has now. A spool you added or edited in Spoolman while
+  the page was open used to be missing from it, and the only way to see it was to reload the page.
+- Three buttons in the AFC panel header, next to the unit name: "Clear all spools", "Detect spools"
+  and "Clear active". They fix what the printer thinks is loaded without typing gcode. "Clear all
+  spools" asks before it clears.
+- A bar of three buttons under every lane: add spool, write the tag onto a spool, link the tag to a
+  spool. Add spool makes a new Spoolman spool out of the tag on the lane and puts it on the lane. The
+  other two ask you to pick a spool from the list Fluidd already shows, then write the tag's data onto
+  it or tie the tag to it. The bar opens itself on a lane whose spool Spoolman does not know, and sits
+  collapsed as a thin strip otherwise; click the strip to open or close it, and the arrow on it points
+  the way the bar will move.
+- Add spool tells you when the new spool has no weight in Spoolman, and asks you to open that filament
+  in Spoolman and give it one. Without a weight nothing can track what is left on the spool.
+- The header buttons and the lane bar show up only on a printer running the Bespok3d Spoolman plugin,
+  because they are its commands. Without it the panel looks exactly as it did.
+- A lane's filament dialog asks for a weight only when the lane is on a Spoolman spool, which is where
+  the weight comes from. The printer does not take a weight typed by hand, so on a lane without a
+  spool the box is gone and you can set the colour and the material on their own.
 
 ## 0.1.5
 

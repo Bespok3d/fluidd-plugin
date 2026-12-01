@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// Bespok3d's own changes to Fluidd.
+//
+// The U1 keeps room for 32 logical tools and registers a T0 to T31 gcode macro for every one of
+// them, so the tool row lists 32 buttons on a printer with 4 lanes. With the setting on, a tool
+// whose number is past the printer's own extruder count is dropped from the row. Nothing else
+// changes: the tools are still there and a macro can still call them.
+//
+// The daemon writes the setting's value into this file when it places it.
+const HIDE_UNUSED_TOOLS = '$FLUIDD_HIDE_VIRTUAL_TOOLS' === 'on'
+
+const EXTRUDER_KEY = /^extruder\d{0,2}$/
+const TOOL_COMMAND = /^T\d+$/i
+
+export default {
+  id: 'bespok3d-fluidd',
+  title: 'Bespok3d for Fluidd',
+  capabilities: [],
+  uis: ['fluidd'],
+  setup (api) {
+    if (!HIDE_UNUSED_TOOLS) return
+    api.patchTile('extruder', ownCard => withLanesOnlyToolRow(api, componentConstructor(api.vue, ownCard)))
+  }
+}
+
+function componentConstructor (vue, component) {
+  return typeof component === 'function' ? component : vue.extend(component)
+}
+
+// The tool card draws the toolhead and the toolhead draws the tool row, each by its registered
+// name, so a copy of each that registers the next copy under the same name reaches the tool row.
+function withLanesOnlyToolRow (api, toolheadCard) {
+  const toolhead = childComponent(api.vue, toolheadCard, 'Toolhead')
+  const toolRow = childComponent(api.vue, toolhead, 'ToolChangeCommands')
+  const keptToolRow = toolRow.extend({
+    computed: { toolChangeCommands: keptToolChangeCommands },
+    toolButtons: { api, ownToolList: computedGetter(toolRow, 'toolChangeCommands') }
+  })
+  const keptToolhead = toolhead.extend({ components: { ToolChangeCommands: keptToolRow } })
+  return toolheadCard.extend({ components: { Toolhead: keptToolhead } })
+}
+
+function childComponent (vue, parent, name) {
+  const child = parent.options.components?.[name]
+  if (!child) throw new Error(`Fluidd's ${parent.options.name ?? 'tool card'} no longer draws ${name}`)
+  return componentConstructor(vue, child)
+}
+
+function computedGetter (component, name) {
+  const computed = component.options.computed?.[name]
+  const getter = typeof computed === 'function' ? computed : computed?.get
+  if (!getter) throw new Error(`Fluidd's tool row no longer computes ${name}`)
+  return getter
+}
+
+// Vue hands a component's own options to its instances, so the getter finds what it needs there.
+function keptToolChangeCommands () {
+  const { api, ownToolList } = this.$options.toolButtons
+  const lanes = lanesOnPrinter(api.printer)
+  return ownToolList.call(this).filter(tool => keepsToolButton(tool.name, lanes))
+}
+
+function lanesOnPrinter (printer) {
+  return Object.keys(printer ?? {}).filter(key => EXTRUDER_KEY.test(key)).length
+}
+
+// A printer that reports no extruder yet has not finished connecting, so every tool is kept.
+function keepsToolButton (command, lanes) {
+  if (lanes === 0) return true
+  return TOOL_COMMAND.test(command) && Number(command.substring(1)) < lanes
+}
