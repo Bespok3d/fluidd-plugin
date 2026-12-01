@@ -12,14 +12,16 @@ Swaps the Snapmaker-shipped Fluidd web UI for the current upstream release.
   Snap-ins**, where each one can be turned off.
 
 This version is built with switchboard, the piece that loads snap-ins. The Bespok3d changes the
-earlier versions carried (the AFC dialogs and lane bar, the spool bars, multi colour spools, the tool
-button rule) are not in it; they come back as snap-ins in coming versions.
+earlier versions carried come back as snap-ins. This plugin's own snap-in hides the unused tool
+buttons; the Spoolman helper plugin brings the Spoolman buttons, the lane weight box rule and the
+fresh spool list. The lane bar, the spool bars and multi colour spools come back in coming versions.
 
 ## Configuration
 
 - **Fluidd port** (default `80`): the port Fluidd is served on.
-- **Hide unused tool buttons** (default `off`): kept for the coming tool button snap-in; it changes
-  nothing in this version.
+- **Hide unused tool buttons** (default `off`): on, the tool row shows one button per lane the
+  printer actually has, instead of all 32 the firmware keeps room for. Reload the page after
+  changing this.
 
 ## How it works
 
