@@ -6,11 +6,11 @@
 
 import { test, mock } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 
 const SNAP_IN_URL = new URL('../files/ui-modules/filaman-ui.mjs', import.meta.url)
 const { default: snapIn } = await import(SNAP_IN_URL)
 
-const MOONRAKER_ROOT = new URL('../files/', import.meta.url).href
 const POLL_INTERVAL_MS = 5000
 
 const PLA_SPOOL = {
@@ -27,23 +27,25 @@ function proxyReply (spool) {
   return moonrakerReply({ response: spool, response_headers: {}, error: null })
 }
 
-// Each route answers a Moonraker path; every request is kept so a test can see what was asked.
-function fakePrinter (routes) {
-  const requests = []
-  mock.method(globalThis, 'fetch', async (url, request = {}) => {
-    const path = url.href.slice(MOONRAKER_ROOT.length)
-    requests.push({ path, request })
-    const route = routes[path.split('?')[0]]
-    if (!route) return moonrakerReply(null, 404)
-    return route(request)
-  })
-  return requests
-}
-
-function fakeApi () {
+// The switchboard api on a stand-in printer: each route answers a Moonraker path, and every request
+// is kept so a test can see what was asked.
+function fakeApi (routes) {
   const tiles = []
   const notices = []
-  return { tiles, notices, addTile: tile => tiles.push(tile), notify: message => notices.push(message) }
+  const requests = []
+  return {
+    tiles,
+    notices,
+    requests,
+    addTile: tile => tiles.push(tile),
+    notify: message => notices.push(message),
+    moonrakerFetch: async function answerRoute (path, request = {}) {
+      requests.push({ path, request })
+      const route = routes[path.split('?')[0]]
+      if (!route) return moonrakerReply(null, 404)
+      return route(request)
+    }
+  }
 }
 
 function element (tag, data, children) {
@@ -68,14 +70,13 @@ async function settle () {
 }
 
 async function cardOnPrinter (routes) {
-  const requests = fakePrinter({ 'server/info': () => moonrakerReply({ components: ['filaman'] }), ...routes })
-  const api = fakeApi()
+  const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['filaman'] }), ...routes })
   await snapIn.setup(api)
   const component = api.tiles[0].component
   const card = { ...component.data(), $options: component, $vuetify: { theme: { dark: true } } }
   component.created.call(card)
   await settle()
-  return { api, card, requests, drawn: () => component.render.call(card, element) }
+  return { api, card, requests: api.requests, drawn: () => component.render.call(card, element) }
 }
 
 function statusWith (extruderSpools) {
@@ -86,29 +87,25 @@ test.beforeEach(() => mock.timers.enable({ apis: ['setInterval'] }))
 test.afterEach(() => mock.reset())
 
 test('a printer without FilaMan gets no card and is asked nothing more', async () => {
-  const requests = fakePrinter({ 'server/info': () => moonrakerReply({ components: ['spoolman', 'machine'] }) })
-  const api = fakeApi()
+  const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['spoolman', 'machine'] }) })
   await snapIn.setup(api)
   assert.deepEqual(api.tiles, [])
-  assert.deepEqual(requests.map(request => request.path), ['server/info'])
+  assert.deepEqual(api.requests.map(request => request.path), ['server/info'])
 })
 
 test('a printer with FilaMan gets the FilaMan card', async () => {
-  fakePrinter({ 'server/info': () => moonrakerReply({ components: ['filaman'] }) })
-  const api = fakeApi()
+  const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['filaman'] }) })
   await snapIn.setup(api)
   assert.deepEqual(api.tiles.map(tile => [tile.name, tile.title]), [['filaman', 'FilaMan']])
 })
 
-test('Moonraker is asked one folder up from the snap-in, on the printer the file came from', async () => {
-  const requests = fakePrinter({ 'server/info': () => moonrakerReply({ components: [] }) })
-  await snapIn.setup(fakeApi())
-  assert.equal(new URL(requests[0].path, MOONRAKER_ROOT).href, new URL('../server/info', SNAP_IN_URL).href)
+test('the snap-in never looks for Moonraker from its own file address, which a snap-in run from its text does not have', async () => {
+  const snapInSource = await readFile(SNAP_IN_URL, 'utf8')
+  assert.doesNotMatch(snapInSource, /import\.meta|location\.|baseURI|\bfetch\(/)
 })
 
 test('a printer that refuses to tell its components fails the snap-in with the answer it gave', async () => {
-  fakePrinter({ 'server/info': () => moonrakerReply(null, 401) })
-  await assert.rejects(snapIn.setup(fakeApi()), /answered 401 to server\/info/)
+  await assert.rejects(snapIn.setup(fakeApi({ 'server/info': () => moonrakerReply(null, 401) })), /answered 401 to server\/info/)
 })
 
 test('each extruder shows its spool name, colour and filament left', async () => {

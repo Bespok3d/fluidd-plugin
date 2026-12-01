@@ -20,20 +20,16 @@ export default {
   capabilities: [],
   uis: ['fluidd', 'mainsail'],
   async setup (api) {
-    const components = await moonrakerResult('server/info').then(info => info.components)
+    const components = await moonrakerResult(api, 'server/info').then(info => info.components)
     if (!components.includes(FILAMAN_COMPONENT)) return
     api.addTile({ name: 'filaman', title: 'FilaMan', component: filamanCard(api) })
   }
 }
 
-// The snap-in is loaded from the printer's own ui-modules folder, so Moonraker sits one folder up,
-// on the printer this file came from, also when the UI reaches it behind a proxy path.
-function moonrakerUrl (path) {
-  return new URL(`../${path}`, import.meta.url)
-}
-
-async function moonrakerResult (path, request = {}) {
-  const response = await fetch(moonrakerUrl(path), request)
+// The snap-in runs from its text and has no address of its own, so it asks Moonraker through the
+// switchboard: at the UI's address and with the UI's login.
+async function moonrakerResult (api, path, request = {}) {
+  const response = await api.moonrakerFetch(path, request)
   if (!response.ok) throw new Error(`The printer answered ${response.status} to ${path}.`)
   const body = await response.json()
   return body.result
@@ -41,6 +37,10 @@ async function moonrakerResult (path, request = {}) {
 
 function postJson (body, signal) {
   return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }
+}
+
+function cardApi (card) {
+  return card.$options.filamanCard.api
 }
 
 function filamanCard (api) {
@@ -72,7 +72,7 @@ function stopPolling () {
 function refreshStatus (card) {
   card.latestStatusRequest += 1
   const statusRequest = card.latestStatusRequest
-  moonrakerResult('server/filaman/status', { signal: card.requests.signal })
+  moonrakerResult(cardApi(card), 'server/filaman/status', { signal: card.requests.signal })
     .then(status => showStatus(card, status, statusRequest), error => showProblem(card, error, statusRequest))
 }
 
@@ -98,7 +98,7 @@ function assignedSpoolIds (status) {
 function lookUpSpool (card, spoolId) {
   if (card.spoolDetails[spoolId] || card.spoolLookups.has(spoolId)) return
   card.spoolLookups.add(spoolId)
-  fetchSpoolDetail(spoolId, card.requests.signal)
+  fetchSpoolDetail(cardApi(card), spoolId, card.requests.signal)
     .then(detail => keepSpoolDetail(card, spoolId, detail), error => reportFailedLookup(card, spoolId, error))
     .finally(() => card.spoolLookups.delete(spoolId))
 }
@@ -113,9 +113,9 @@ function reportFailedLookup (card, spoolId, error) {
 }
 
 // FilaMan's own Moonraker proxy holds the FilaMan credentials the browser does not have.
-async function fetchSpoolDetail (spoolId, signal) {
+async function fetchSpoolDetail (api, spoolId, signal) {
   const proxyRequest = { request_method: 'GET', path: `/api/v1/spools/${spoolId}`, use_v2_response: true }
-  const proxied = await moonrakerResult('server/filaman/proxy', postJson(proxyRequest, signal))
+  const proxied = await moonrakerResult(api, 'server/filaman/proxy', postJson(proxyRequest, signal))
   if (proxied.error) throw new Error(proxied.error.message ?? 'FilaMan refused the spool lookup.')
   return spoolDetail(proxied.response)
 }
@@ -145,8 +145,8 @@ function initialFilamentWeightG (filamanSpool, filament) {
 }
 
 function runFilamanAction (card, path, request) {
-  const { api } = card.$options.filamanCard
-  moonrakerResult(path, { ...request, signal: card.requests.signal })
+  const api = cardApi(card)
+  moonrakerResult(api, path, { ...request, signal: card.requests.signal })
     .catch(error => notifyFailedAction(card, api, error))
     .finally(() => refreshStatus(card))
 }

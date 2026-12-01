@@ -11,11 +11,9 @@ own app.
 
 ## What it needs
 
-- Fluidd or Mainsail from Bespok3d, in a build that carries switchboard. Installing without one is
-  refused.
+- Fluidd or Mainsail from Bespok3d, in a build that carries switchboard 0.1.0-pre.3 or later.
+  Installing without switchboard is refused.
 - The filaman plugin. Without it the card does not show, and nothing changes on the page.
-- A printer without a Moonraker login. With the Moonraker Login plugin on, the card cannot ask the
-  printer anything yet, so it does not show.
 
 ## Where it is
 
