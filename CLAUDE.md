@@ -15,7 +15,7 @@ This repo ships two plugins, each publishing its own index atom into `Bespok3d/m
 
 - `fluidd`: a modern Fluidd build (the pinned version is in `fluidd/VERSION`) that replaces the stock
   SM build. It carries config, assets, and shell only, no Python.
-- `filaman-ui`: the FilaMan card, a switchboard snap-in (one `.mjs` file) that shows in Fluidd and
+- `filaman-ui`: the FilaMan card, a switchboard ui-plugin (one `.mjs` file) that shows in Fluidd and
   Mainsail when the `filaman` plugin is on the printer.
 
 Read `README.md` for the repo's layout, build, and release mechanics before you change anything.
@@ -67,7 +67,7 @@ templates and places the files, wires the symlinks, and restarts the named servi
    `git submodule sync --recursive && git submodule update --init --recursive` first
    (CONTRIBUTING.md has the whole setup).
    The gate runs everything in `scripts/check.sh`: the shared workspace detectors, the release and
-   manifest checks, the Fluidd build stamp, and each snap-in's node tests.
+   manifest checks, the Fluidd build stamp, and each ui-plugin's node tests.
 5. **On a gate failure, fix the cause.** Never hand-wave a real smell away. If a detector is genuinely
    wrong about a line, the fix is a per-instance justified allow at the smell
    (`# gate-allow <metric>: <reason>`, with a reason that survives "why is THIS one ok?"), never a

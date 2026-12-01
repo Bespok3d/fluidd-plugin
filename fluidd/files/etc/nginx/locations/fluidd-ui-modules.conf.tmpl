@@ -1,4 +1,4 @@
-# The folder switchboard reads its snap-ins from, served on Fluidd's own origin and port. A regex
+# The folder switchboard reads its ui-plugins from, served on Fluidd's own origin and port. A regex
 # location, because Mainsail places the same one into the same server and nginx refuses two equal
 # prefix locations but takes two equal regex ones.
 location ~ ^/ui-modules/ {
@@ -6,7 +6,7 @@ location ~ ^/ui-modules/ {
     autoindex on;
     autoindex_format json;
     # nginx's own type list has no .mjs, and a types block replaces the whole list for its location,
-    # so the snap-ins get theirs in a location of their own and every other file keeps its type.
+    # so the ui-plugins get theirs in a location of their own and every other file keeps its type.
     location ~ \.mjs$ {
         types { text/javascript mjs; }
     }

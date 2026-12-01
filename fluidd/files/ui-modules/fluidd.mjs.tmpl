@@ -18,7 +18,7 @@ export default {
   title: 'Bespok3d for Fluidd',
   capabilities: [],
   uis: ['fluidd'],
-  setup (api) {
+  onMount (api) {
     if (!HIDE_UNUSED_TOOLS) return
     api.patchTile('extruder', ownCard => withLanesOnlyToolRow(api, componentConstructor(api.vue, ownCard)))
   }

@@ -8,11 +8,11 @@ Swaps the Snapmaker-shipped Fluidd web UI for the current upstream release.
 - Integrated config and G-code editors.
 - Tool-colour preview.
 - A modern bed-mesh visualizer.
-- Snap-ins: add-ons that other Bespok3d plugins put into Fluidd. They are listed under **Settings >
-  Snap-ins**, where each one can be turned off.
+- UI plugins: add-ons that other Bespok3d plugins put into Fluidd. They are listed under
+  **Settings > UI plugins**, where each one can be turned off.
 
-This version is built with switchboard, the piece that loads snap-ins. The Bespok3d changes the
-earlier versions carried come back as snap-ins. This plugin's own snap-in hides the unused tool
+This version is built with switchboard, the piece that loads UI plugins. The Bespok3d changes the
+earlier versions carried come back as UI plugins. This plugin's own UI plugin hides the unused tool
 buttons; the Spoolman helper plugin brings the Spoolman buttons, the lane weight box rule and the
 fresh spool list. The lane bar, the spool bars and multi colour spools come back in coming versions.
 
@@ -27,7 +27,7 @@ fresh spool list. The lane bar, the spool bars and multi colour spools come back
 
 Snapmaker serves `/home/lava/fluidd` through nginx. This plugin symlinks that path to a
 Bespok3d-managed build of upstream Fluidd v1.38.1, and adds one nginx location, `/ui-modules/`, the
-folder Fluidd reads its snap-ins from.
+folder Fluidd reads its UI plugins from.
 
 ## Uninstall
 

@@ -13,8 +13,8 @@ A Bespok3d plugin repo: it ships two plugins and publishes an index atom for eac
 
 | Plugin | What it is |
 | --- | --- |
-| `fluidd` | Fluidd, built with switchboard so snap-ins can extend it |
-| `filaman-ui` | A FilaMan card for Fluidd and Mainsail, as a switchboard snap-in |
+| `fluidd` | Fluidd, built with switchboard so ui-plugins can extend it |
+| `filaman-ui` | A FilaMan card for Fluidd and Mainsail, as a switchboard ui-plugin |
 
 ## Layout
 
@@ -25,9 +25,9 @@ fluidd-plugin/
     VERSION             # the Fluidd release and the switchboard release it is built with
     files/              # payload the daemon places on the printer (the built Fluidd, committed)
     doc/README.md       # rendered in-app; not deployed
-  filaman-ui/              # the FilaMan card snap-in
+  filaman-ui/              # the FilaMan card ui-plugin
     manifest.json
-    files/ui-modules/   # the snap-in the daemon places for switchboard to load
+    files/ui-modules/   # the ui-plugin the daemon places for switchboard to load
     tests/
   scripts/build-ui.sh   # rebuilds files/fluidd from the pins in VERSION, with its build stamp
   .github/workflows/release.yml

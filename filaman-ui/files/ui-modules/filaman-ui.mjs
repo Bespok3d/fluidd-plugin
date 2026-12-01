@@ -19,14 +19,14 @@ export default {
   title: 'FilaMan',
   capabilities: [],
   uis: ['fluidd', 'mainsail'],
-  async setup (api) {
+  async onMount (api) {
     const components = await moonrakerResult(api, 'server/info').then(info => info.components)
     if (!components.includes(FILAMAN_COMPONENT)) return
     api.addTile({ name: 'filaman', title: 'FilaMan', component: filamanCard(api) })
   }
 }
 
-// The snap-in runs from its text and has no address of its own, so it asks Moonraker through the
+// The ui-plugin runs from its text and has no address of its own, so it asks Moonraker through the
 // switchboard: at the UI's address and with the UI's login.
 async function moonrakerResult (api, path, request = {}) {
   const response = await api.moonrakerFetch(path, request)

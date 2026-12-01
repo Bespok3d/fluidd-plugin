@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: GPL-3.0-only
-// Bespok3d's Fluidd snap-in against stand-ins for Fluidd's tool card. Vue cannot mount in node, so
-// each stand-in carries what the snap-in reads: its options and its extend, merged the way Vue 2.7
-// merges them. The snap-in is loaded the way the daemon places it, with the setting written in.
+// Bespok3d's Fluidd ui-plugin against stand-ins for Fluidd's tool card. Vue cannot mount in node,
+// so each stand-in carries what the ui-plugin reads: its options and its extend, merged the way
+// Vue 2.7 merges them. The ui-plugin is loaded the way the daemon places it, with the setting
+// written in.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,7 +16,7 @@ const PLACEHOLDER = /\$([A-Z][A-Z0-9_]*)/g
 const FOUR_LANES = { extruder: {}, extruder1: {}, extruder2: {}, extruder3: {}, heater_bed: {} }
 const U1_TOOLS = Array.from({ length: 32 }, (unused, toolNumber) => ({ name: `T${toolNumber}` }))
 
-async function snapInWithSetting (hideUnusedTools) {
+async function uiPluginWithSetting (hideUnusedTools) {
   const placed = TEMPLATE.replace(SETTING_PLACEHOLDER, hideUnusedTools)
   const loaded = await import(`data:text/javascript,${encodeURIComponent(placed)}`)
   return loaded.default
@@ -52,7 +53,7 @@ function fluiddToolCard (tools) {
 
 async function patchedToolCard (printer, ownCard) {
   const api = fakeApi(printer)
-  ;(await snapInWithSetting('on')).setup(api)
+  ;(await uiPluginWithSetting('on')).onMount(api)
   return api.patches[0].patcher(ownCard)
 }
 
@@ -67,13 +68,13 @@ function toolNamesShownBy (toolRow) {
 
 test('the setting off leaves the tool card as Fluidd draws it', async () => {
   const api = fakeApi(FOUR_LANES)
-  ;(await snapInWithSetting('off')).setup(api)
+  ;(await uiPluginWithSetting('off')).onMount(api)
   assert.deepEqual(api.patches, [])
 })
 
 test('the setting on patches the tool card', async () => {
   const api = fakeApi(FOUR_LANES)
-  ;(await snapInWithSetting('on')).setup(api)
+  ;(await uiPluginWithSetting('on')).onMount(api)
   assert.deepEqual(api.patches.map(patch => patch.sharedName), ['extruder'])
 })
 
@@ -120,7 +121,7 @@ test('a Fluidd whose tool row no longer computes its tools fails the patch', asy
   await assert.rejects(patchedToolCard(FOUR_LANES, ownCard), /no longer computes toolChangeCommands/)
 })
 
-test('the setting is the only value the daemon writes into the snap-in', () => {
+test('the setting is the only value the daemon writes into the ui-plugin', () => {
   const placeholders = [...TEMPLATE.matchAll(PLACEHOLDER)].map(match => match[0])
   assert.deepEqual(placeholders, [SETTING_PLACEHOLDER])
 })

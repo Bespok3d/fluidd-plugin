@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: GPL-3.0-only
-// The FilaMan snap-in against a stand-in printer. Vue cannot mount in node, so the card is run the
-// way Vue runs it: its data on a plain object, its hooks called on it, and its render handed an
+// The FilaMan ui-plugin against a stand-in printer. Vue cannot mount in node, so the card is run
+// the way Vue runs it: its data on a plain object, its hooks called on it, and its render handed an
 // element maker that keeps what it was asked to draw.
 
 import { test, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const SNAP_IN_URL = new URL('../files/ui-modules/filaman-ui.mjs', import.meta.url)
-const { default: snapIn } = await import(SNAP_IN_URL)
+const UI_PLUGIN_URL = new URL('../files/ui-modules/filaman-ui.mjs', import.meta.url)
+const { default: uiPlugin } = await import(UI_PLUGIN_URL)
 
 const POLL_INTERVAL_MS = 5000
 
@@ -71,7 +71,7 @@ async function settle () {
 
 async function cardOnPrinter (routes) {
   const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['filaman'] }), ...routes })
-  await snapIn.setup(api)
+  await uiPlugin.onMount(api)
   const component = api.tiles[0].component
   const card = { ...component.data(), $options: component, $vuetify: { theme: { dark: true } } }
   component.created.call(card)
@@ -88,24 +88,24 @@ test.afterEach(() => mock.reset())
 
 test('a printer without FilaMan gets no card and is asked nothing more', async () => {
   const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['spoolman', 'machine'] }) })
-  await snapIn.setup(api)
+  await uiPlugin.onMount(api)
   assert.deepEqual(api.tiles, [])
   assert.deepEqual(api.requests.map(request => request.path), ['server/info'])
 })
 
 test('a printer with FilaMan gets the FilaMan card', async () => {
   const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['filaman'] }) })
-  await snapIn.setup(api)
+  await uiPlugin.onMount(api)
   assert.deepEqual(api.tiles.map(tile => [tile.name, tile.title]), [['filaman', 'FilaMan']])
 })
 
-test('the snap-in never looks for Moonraker from its own file address, which a snap-in run from its text does not have', async () => {
-  const snapInSource = await readFile(SNAP_IN_URL, 'utf8')
-  assert.doesNotMatch(snapInSource, /import\.meta|location\.|baseURI|\bfetch\(/)
+test('the ui-plugin never looks for Moonraker from its own file address, which a ui-plugin run from its text does not have', async () => {
+  const uiPluginSource = await readFile(UI_PLUGIN_URL, 'utf8')
+  assert.doesNotMatch(uiPluginSource, /import\.meta|location\.|baseURI|\bfetch\(/)
 })
 
-test('a printer that refuses to tell its components fails the snap-in with the answer it gave', async () => {
-  await assert.rejects(snapIn.setup(fakeApi({ 'server/info': () => moonrakerReply(null, 401) })), /answered 401 to server\/info/)
+test('a printer that refuses to tell its components fails the ui-plugin with the answer it gave', async () => {
+  await assert.rejects(uiPlugin.onMount(fakeApi({ 'server/info': () => moonrakerReply(null, 401) })), /answered 401 to server\/info/)
 })
 
 test('each extruder shows its spool name, colour and filament left', async () => {
