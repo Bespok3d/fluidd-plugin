@@ -19,6 +19,7 @@ export default {
   title: 'FilaMan',
   capabilities: [],
   uis: ['fluidd', 'mainsail'],
+  minSwitchboardVersion: '0.1.0-pre.6',
   async onMount (api) {
     const components = await moonrakerResult(api, 'server/info').then(info => info.components)
     if (!components.includes(FILAMAN_COMPONENT)) return

@@ -243,3 +243,7 @@ test('FilaMan not answering is logged once, not on every poll', async (context) 
   await settle()
   assert.equal(warn.mock.callCount(), 1)
 })
+
+test('the ui-plugin names the oldest Switchboard it runs on', async () => {
+  assert.equal((await uiPlugin).minSwitchboardVersion, '0.1.0-pre.6')
+})

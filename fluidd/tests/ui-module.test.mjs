@@ -125,3 +125,7 @@ test('the setting is the only value the daemon writes into the ui-plugin', () =>
   const placeholders = [...TEMPLATE.matchAll(PLACEHOLDER)].map(match => match[0])
   assert.deepEqual(placeholders, [SETTING_PLACEHOLDER])
 })
+
+test('the ui-plugin names the oldest Switchboard it runs on', async () => {
+  assert.equal((await uiPluginWithSetting('off')).minSwitchboardVersion, '0.1.0-pre.6')
+})
