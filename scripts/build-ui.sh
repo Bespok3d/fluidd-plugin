@@ -23,6 +23,7 @@ SWITCHBOARD_DIR="${SWITCHBOARD_DIR:-$REPO_ROOT/../../switchboard}"
 . "$VERSION_FILE"
 
 # Files the switchboard build reads: a local change, even an ignored file, would ship unpinned code.
+# Finder's .DS_Store is never packed.
 SWITCHBOARD_BUILD_INPUTS=(core CHANGELOG.md package.json UPSTREAM fluidd scripts)
 
 # Switchboard's build packs its working tree, so only the pinned commit, tagged with the pinned
@@ -38,13 +39,16 @@ check_switchboard_checkout() {
         echo "switchboard is at $checkout_commit, VERSION pins $SWITCHBOARD_SHA (v$SWITCHBOARD_VERSION)." >&2
         return 1
     fi
-    tagged_commit="$(git -C "$SWITCHBOARD_DIR" rev-parse --verify --quiet "v$SWITCHBOARD_VERSION^{commit}" || true)"
+    if ! tagged_commit="$(git -C "$SWITCHBOARD_DIR" rev-parse --verify --quiet "v$SWITCHBOARD_VERSION^{commit}")"; then
+        echo "switchboard has no tag v$SWITCHBOARD_VERSION: run git fetch --tags there." >&2
+        return 1
+    fi
     if [ "$tagged_commit" != "$SWITCHBOARD_SHA" ]; then
         echo "switchboard tag v$SWITCHBOARD_VERSION is not the pinned $SWITCHBOARD_SHA." >&2
         return 1
     fi
     if [ -n "$(git -C "$SWITCHBOARD_DIR" status --porcelain --untracked-files=all --ignored \
-        --ignore-submodules=all -- "${SWITCHBOARD_BUILD_INPUTS[@]}")" ]; then
+        --ignore-submodules=all -- "${SWITCHBOARD_BUILD_INPUTS[@]}" ':(exclude,glob)**/.DS_Store')" ]; then
         echo "switchboard at $SWITCHBOARD_DIR has local changes: commit or stash them first." >&2
         return 1
     fi

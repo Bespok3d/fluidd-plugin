@@ -42,9 +42,10 @@ printer-side adapter realizes it.
 `fluidd/files/fluidd` is switchboard's build of the Fluidd release pinned in `fluidd/VERSION`. To move a
 pin, change `VERSION`, run `scripts/build-ui.sh` and commit the result. The build uses a local
 switchboard checkout (https://git.unlucio.com/unlucio/Bespok3d_witchboard.git), at `../../switchboard`
-or `SWITCHBOARD_DIR`, and never downloads it. The checkout must sit on the commit `VERSION` pins, tagged
-with the pinned version, with no local change. It needs git, Node.js and corepack. The gate checks
-`files/fluidd/.switchboard-build` against `VERSION` and the built files, so a pin moved without a
+from this repo's root or at `SWITCHBOARD_DIR`, and never downloads it. The checkout must sit on the
+commit `VERSION` pins, tagged with the pinned version, with no local change in the files the build
+reads. The build replaces `dist/fluidd` in that checkout. It needs git, Node.js and corepack. The gate
+checks `files/fluidd/.switchboard-build` against `VERSION` and the built files, so a pin moved without a
 rebuild, or a built file edited by hand, fails it.
 
 ## Build locally

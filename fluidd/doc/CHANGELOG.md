@@ -3,15 +3,15 @@
 ## 0.3.0-pre
 
 - Fluidd is now built from its source with switchboard in it, so other Bespok3d plugins can add
-  snap-ins to it. They are listed under Settings > Snap-ins, where each one can be turned off.
+  UI plugins to it. They are listed under Settings > UI plugins, where each one can be turned off.
 - Fluidd asks the printer for its real settings every time. Before, a second browser opening Fluidd
   could get an empty Tune page.
-- Hiding unused tool buttons is back, as this plugin's own snap-in. With the setting on, the
+- Hiding unused tool buttons is back, as this plugin's own UI plugin. With the setting on, the
   tool row shows one button per lane the printer actually has.
 - The Spoolman buttons in the AFC unit header, the lane weight box rule and the fresh spool list in
   the spool picker now come from the Spoolman helper plugin.
 - The other Bespok3d changes the earlier versions carried (the lane bar, the spool bars, multi
-  colour spools) are not in this version. They come back as snap-ins in coming versions.
+  colour spools) are not in this version. They come back as UI plugins in coming versions.
 
 ## 0.2.0
 
