@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0-pre
+
+- Fluidd is now built from its source with switchboard in it, so other Bespok3d plugins can add
+  snap-ins to it. They are listed under Settings > Snap-ins, where each one can be turned off.
+- Fluidd asks the printer for its real settings every time. Before, a second browser opening Fluidd
+  could get an empty Tune page.
+- The Bespok3d changes the earlier versions carried (the AFC dialogs and lane bar, the spool bars,
+  multi colour spools, hiding unused tool buttons) are not in this version. They come back as
+  snap-ins in coming versions.
+
 ## 0.2.0
 
 - Fluidd itself is now 1.38.1, up from 1.37.7. It brings a G-code preview coloured by feature, speed,

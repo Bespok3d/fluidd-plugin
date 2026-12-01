@@ -33,30 +33,8 @@ manifest_origin_check "$REPO_ROOT"
 workflow_pinning_check "$REPO_ROOT"
 em_dash_check "$REPO_ROOT"
 shellcheck_repo "$REPO_ROOT"
-# The vendored bundle is upstream's build plus this plugin's own patches. Re-vendoring wipes the
-# tree, so the gate proves every patch is still in it.
-run_check "Bespok3d patches in the Fluidd bundle" \
-    "$REPO_ROOT/fluidd/scripts/patch-fluidd.sh" --verify
-
-# AFC Lite refuses a hand-typed weight, so a lane with no Spoolman spool must not be offered a
-# weight box: everything a user could type in it comes back as an error.
-run_check "lane weight box" \
-    bash "$REPO_ROOT/scripts/test-weight-box.sh" "$REPO_ROOT/fluidd"
-# The spool bar under each lane, as the user meets it: the strip's arrow and what adding a spool
-# says back when Spoolman cannot know its weight.
-run_check "lane toolbar" \
-    bash "$REPO_ROOT/scripts/test-lane-toolbar.sh" "$REPO_ROOT/fluidd"
-# A spool added in Spoolman has to show in the picker without reloading the page, whichever way the
-# picker was opened.
-run_check "spool picker refresh" \
-    bash "$REPO_ROOT/scripts/test-spool-picker-refresh.sh" "$REPO_ROOT/fluidd"
-# A dual, tri colour or gradient spool is drawn in all its colours, taking whichever of Spoolman and
-# the lane's tag names more of them, and a one colour spool looks exactly as upstream draws it.
-run_check "multi colour spools" \
-    node "$REPO_ROOT/scripts/test-spool-colours.mjs" "$REPO_ROOT/fluidd"
-# The AFC print dialog tells the printer how many tools a file uses only once the file is known,
-# never "none" while its metadata is still loading.
-run_check "tool count waits for the file" \
-    node "$REPO_ROOT/scripts/test-tools-in-play.mjs" "$REPO_ROOT/fluidd"
+# The committed Fluidd is switchboard's build of the pins in fluidd/VERSION, untouched since.
+run_check "Fluidd matches its build stamp" \
+    bash "$REPO_ROOT/scripts/check-build-stamp.sh"
 
 gate_summary || exit 1
