@@ -3,6 +3,7 @@
   "title": "FilaMan card",
   "version": "0.1.0-pre",
   "author": "ManuelW77",
+  "min_daemon_version": "0.16.0",
   "description": "A FilaMan card in Fluidd and Mainsail: the spool FilaMan has on each extruder, with its colour and the filament left, a button to clear a spool and one to send the spools again. It only shows on a printer where FilaMan runs.",
   "tagline": "FilaMan's spools on the Fluidd and Mainsail dashboard.",
   "category": "filament",

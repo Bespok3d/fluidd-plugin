@@ -4,6 +4,7 @@
   "version": "0.3.0-pre",
   "sw_version": "1.38.1",
   "author": "bespoked",
+  "min_daemon_version": "0.16.0",
   "description": "Swaps SM's outdated Fluidd for the current upstream release, built with switchboard so add-ons (UI plugins) can extend it. You get input-shaper graphs, integrated config/G-code editors, tool-colour preview, modern mesh viz. Uninstall restores the SM-shipped copy automatically.",
   "tagline": "Modern Fluidd v1.38.1: replaces the stock SM build.",
   "category": "ui",
@@ -69,8 +70,6 @@
   ],
   "permissions": [
     "nginx.server",
-    "web-location",
-    "restart",
     "ui-module"
   ],
   "install": {
@@ -86,20 +85,11 @@
     "start": [],
     "place": [
       {
-        "class": "web-location",
-        "src": "files/etc/nginx/locations/fluidd-ui-modules.conf.tmpl",
-        "name": "fluidd-ui-modules.conf",
-        "render": true
-      },
-      {
         "class": "ui-module",
         "src": "files/ui-modules/fluidd.mjs.tmpl",
         "name": "fluidd.mjs",
         "render": true
       }
-    ],
-    "restart": [
-      "web"
     ]
   },
   "stop": [],

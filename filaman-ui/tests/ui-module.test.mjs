@@ -93,6 +93,12 @@ test('a printer without FilaMan gets no card and is asked nothing more', async (
   assert.deepEqual(api.requests.map(request => request.path), ['server/info'])
 })
 
+test('a printer that lists no components gets no card and no error', async () => {
+  const api = fakeApi({ 'server/info': () => moonrakerReply({}) })
+  await uiPlugin.onMount(api)
+  assert.deepEqual(api.tiles, [])
+})
+
 test('a printer with FilaMan gets the FilaMan card', async () => {
   const api = fakeApi({ 'server/info': () => moonrakerReply({ components: ['filaman'] }) })
   await uiPlugin.onMount(api)
@@ -155,6 +161,53 @@ test('a spool FilaMan cannot look up shows its number, and the next poll asks ag
   assert.match(textOf(drawn()), /extruder PLA Basic Red/)
 })
 
+test('the filament left follows the print: each poll reads the spool again', async () => {
+  const usedSpool = { ...PLA_SPOOL, remaining_weight_g: 600 }
+  const proxyAnswers = [proxyReply(PLA_SPOOL), proxyReply(usedSpool)]
+  const { drawn } = await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 7 }),
+    'server/filaman/proxy': () => proxyAnswers.shift()
+  })
+  await settle()
+  assert.match(textOf(drawn()), /750 g \/ 1000 g/)
+  mock.timers.tick(POLL_INTERVAL_MS)
+  await settle()
+  await settle()
+  assert.match(textOf(drawn()), /600 g \/ 1000 g/)
+})
+
+test('a spool lookup still waiting for FilaMan is not sent again by the next poll', async () => {
+  const proxyCalls = []
+  await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 7 }),
+    'server/filaman/proxy': function neverAnswer () {
+      proxyCalls.push('lookup')
+      return new Promise(function waitForever () {})
+    }
+  })
+  await settle()
+  mock.timers.tick(POLL_INTERVAL_MS)
+  await settle()
+  await settle()
+  assert.deepEqual(proxyCalls, ['lookup'])
+})
+
+test('a spool lookup that keeps failing is logged once, not on every poll', async (context) => {
+  const warn = context.mock.method(console, 'warn', () => {})
+  await cardOnPrinter({
+    'server/filaman/status': statusWith({ extruder: 7 }),
+    'server/filaman/proxy': () => moonrakerReply({ response: null, error: { status_code: 502, message: 'down' } })
+  })
+  await settle()
+  mock.timers.tick(POLL_INTERVAL_MS)
+  await settle()
+  await settle()
+  mock.timers.tick(POLL_INTERVAL_MS)
+  await settle()
+  await settle()
+  assert.equal(warn.mock.callCount(), 1)
+})
+
 test('a printer that reports no extruders says so', async () => {
   const { drawn } = await cardOnPrinter({ 'server/filaman/status': statusWith({}) })
   assert.match(textOf(drawn()), /The printer reports no extruders\./)
@@ -177,7 +230,8 @@ test('Clear takes the spool off that extruder only and reads the status again', 
   const clear = requests.find(request => request.path.startsWith('server/filaman/spool_id'))
   assert.equal(clear.path, 'server/filaman/spool_id?extruder=extruder2')
   assert.equal(clear.request.method, 'POST')
-  assert.equal(requests.at(-1).path, 'server/filaman/status')
+  const requestsAfterClear = requests.slice(requests.indexOf(clear) + 1)
+  assert.ok(requestsAfterClear.some(request => request.path === 'server/filaman/status'))
 })
 
 test('a Repush FilaMan refuses is told to the user', async () => {

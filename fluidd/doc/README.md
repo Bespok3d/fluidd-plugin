@@ -26,12 +26,11 @@ fresh spool list. The lane bar, the spool bars and multi colour spools come back
 ## How it works
 
 Snapmaker serves `/home/lava/fluidd` through nginx. This plugin symlinks that path to a
-Bespok3d-managed build of upstream Fluidd v1.38.1, and adds one nginx location, `/ui-modules/`, the
-folder Fluidd reads its UI plugins from.
+Bespok3d-managed build of upstream Fluidd v1.38.1.
 
 ## Uninstall
 
-Removing the plugin deletes the symlink and the `/ui-modules/` location, and the overlay filesystem falls back to the
+Removing the plugin deletes the symlink, and the overlay filesystem falls back to the
 Snapmaker-shipped copy automatically. No backup is needed.
 
 ## After installing or updating: refresh the browser

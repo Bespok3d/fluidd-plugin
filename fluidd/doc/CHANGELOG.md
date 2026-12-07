@@ -4,6 +4,9 @@
 
 - Fluidd is now built from its source with switchboard in it, so other Bespok3d plugins can add
   UI plugins to it. They are listed under Settings > UI plugins, where each one can be turned off.
+- UI plugins load through Fluidd's own connection to the printer, with its address and login. They
+  load behind a proxy, on any port and with Moonraker logins on. Switching to another printer in
+  Fluidd shows that printer's UI plugins.
 - Fluidd asks the printer for its real settings every time. Before, a second browser opening Fluidd
   could get an empty Tune page.
 - Hiding unused tool buttons is back, as this plugin's own UI plugin. With the setting on, the

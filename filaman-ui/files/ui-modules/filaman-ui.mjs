@@ -21,10 +21,15 @@ export default {
   uis: ['fluidd', 'mainsail'],
   minSwitchboardVersion: '0.1.0-pre.6',
   async onMount (api) {
-    const components = await moonrakerResult(api, 'server/info').then(info => info.components)
+    const components = await moonrakerResult(api, 'server/info').then(listedComponents)
     if (!components.includes(FILAMAN_COMPONENT)) return
     api.addTile({ name: 'filaman', title: 'FilaMan', component: filamanCard(api) })
   }
+}
+
+// A Moonraker that lists no components has no FilaMan component either.
+function listedComponents (info) {
+  return info?.components ?? []
 }
 
 // The ui-plugin runs from its text and has no address of its own, so it asks Moonraker through the
@@ -59,6 +64,7 @@ function filamanCard (api) {
 function startPolling () {
   this.requests = new AbortController()
   this.spoolLookups = new Set()
+  this.failingSpoolLookups = new Set()
   this.latestStatusRequest = 0
   this.pollTimer = setInterval(() => refreshStatus(this), POLL_INTERVAL_MS)
   refreshStatus(this)
@@ -95,9 +101,10 @@ function assignedSpoolIds (status) {
   return Object.values(status.extruder_spools ?? {}).filter(spoolId => spoolId != null)
 }
 
-// A spool whose lookup fails shows its number instead, and the next poll looks it up again.
+// Every poll looks the spool up again, so the filament left follows the print. The card keeps the
+// last details until the new ones come, and a spool never looked up shows its number instead.
 function lookUpSpool (card, spoolId) {
-  if (card.spoolDetails[spoolId] || card.spoolLookups.has(spoolId)) return
+  if (card.spoolLookups.has(spoolId)) return
   card.spoolLookups.add(spoolId)
   fetchSpoolDetail(cardApi(card), spoolId, card.requests.signal)
     .then(detail => keepSpoolDetail(card, spoolId, detail), error => reportFailedLookup(card, spoolId, error))
@@ -105,11 +112,14 @@ function lookUpSpool (card, spoolId) {
 }
 
 function keepSpoolDetail (card, spoolId, detail) {
+  card.failingSpoolLookups.delete(spoolId)
   card.spoolDetails = { ...card.spoolDetails, [spoolId]: detail }
 }
 
+// Like the status warning, a lookup that keeps failing is logged once, not on every poll.
 function reportFailedLookup (card, spoolId, error) {
-  if (card.requests.signal.aborted) return
+  if (card.requests.signal.aborted || card.failingSpoolLookups.has(spoolId)) return
+  card.failingSpoolLookups.add(spoolId)
   console.warn(`FilaMan card: looking up spool ${spoolId} failed.`, error)
 }
 
