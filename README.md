@@ -50,13 +50,13 @@ rebuild, or a built file edited by hand, fails it.
 
 ## Build locally
 
-Needs Node.js 20+. Builds run through the shared `Bespok3d/b3-builder` tool:
+Needs Node.js 20+. Builds run through the shared `@bespok3d/builder` tool:
 
 ```sh
-npm install github:Bespok3d/b3-builder
-npx b3-builder build --source ./fluidd --atom-repo Bespok3d/fluidd-plugin
+npm install -g @bespok3d/builder
+b3-builder build --source ./fluidd --atom-repo Bespok3d/fluidd-plugin
 # -> dist/fluidd-<ver>.b3 + dist/fluidd.atom.json
-npx b3-builder build --source ./filaman-ui --atom-repo Bespok3d/fluidd-plugin
+b3-builder build --source ./filaman-ui --atom-repo Bespok3d/fluidd-plugin
 # -> dist/filaman-ui-<ver>.b3 + dist/filaman-ui.atom.json
 ```
 
