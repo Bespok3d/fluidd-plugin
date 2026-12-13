@@ -69,7 +69,6 @@
     }
   ],
   "permissions": [
-    "nginx.server",
     "ui-module",
     "web-asset"
   ],
@@ -78,7 +77,7 @@
     "symlinks": [
       {
         "from": "files/fluidd",
-        "to": "/home/lava/fluidd"
+        "to": "/home/$RUNTIME_USER/fluidd"
       }
     ],
     "patches": [],

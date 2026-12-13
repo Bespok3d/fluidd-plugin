@@ -3,7 +3,8 @@
 ## 0.3.0-pre
 
 - The plugin now lists everything it does on the printer, so a printer that checks a plugin's
-  permission list installs it.
+  permission list installs it. It no longer lists a permission the printer does not know, and it
+  links Fluidd into the home folder of the printer's own user, whatever that user is called.
 - Fluidd is now built from its source with switchboard in it, so other Bespok3d plugins can add
   UI plugins to it. They are listed under Settings > UI plugins, where each one can be turned off.
 - UI plugins load through Fluidd's own connection to the printer, with its address and login. They
